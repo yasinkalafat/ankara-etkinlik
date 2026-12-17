@@ -3,7 +3,18 @@
 Ankara'daki tiyatro, opera/bale, konser, sinema ve diğer etkinlikleri birkaç kaynaktan toplayıp
 tek, filtrelenebilir bir HTML sayfasında gösterir.
 
-## Docker ile çalıştırma (önerilen)
+**Canlı sayfa:** https://yasinkalafat.github.io/ankara-etkinlik/
+
+## Yayın: GitHub Actions + GitHub Pages (ücretsiz)
+
+`.github/workflows/publish.yml` her 6 saatte bir (ayrıca `main`'e her push'ta ve elle
+"Run workflow" ile) tüm kaynakları tarar ve `web/index.html`'i GitHub Pages'e yayınlar.
+
+- Bazı kaynaklar hata verirse uyarı düşülür, kalanlar yine yayınlanır.
+- Hiç etkinlik gelmezse iş başarısız olur ve önceki yayın yerinde kalır.
+- Elle çalıştırmak için: `gh workflow run publish.yml`
+
+## Docker ile çalıştırma
 
 ```bash
 docker compose up -d --build
