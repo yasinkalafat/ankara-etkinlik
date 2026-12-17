@@ -53,6 +53,10 @@ def render(conn) -> Path:
     html = template.replace("/*__EVENTS__*/[]", payload).replace("__UPDATED__", updated)
     out = ROOT / "web" / "index.html"
     out.write_text(html, encoding="utf-8")
+    # Bildirimler ve olası istemciler için makine-okur kopya (bkz. notify.py)
+    (ROOT / "web" / "events.json").write_text(
+        json.dumps({"updated": last, "events": events}, ensure_ascii=False), encoding="utf-8"
+    )
     return out
 
 

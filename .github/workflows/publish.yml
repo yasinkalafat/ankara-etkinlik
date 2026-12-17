@@ -41,10 +41,18 @@ jobs:
           if [ $code -eq 1 ]; then echo "::warning::Some sources failed; publishing the rest."; exit 0; fi
           exit $code
 
+      # Compares with the currently published events.json, so it must run before deploy.
+      - name: Notify new watched events
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python notify.py new
+
       - name: Prepare site
         run: |
           mkdir -p _site
-          cp web/index.html _site/index.html
+          cp web/index.html web/events.json _site/
           touch _site/.nojekyll
 
       - uses: actions/upload-pages-artifact@v3

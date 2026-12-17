@@ -1,0 +1,11 @@
+# Telegram bildirim ayarları (bkz. notify.py ve README)
+# Kategoriler: sinema, tiyatro, konser, opera-bale, diger
+
+digest:
+  daily: true            # her sabah bugünün etkinlikleri
+  weekend_on: friday     # bu gün hafta sonu (cumartesi+pazar) özeti de gelir; kapatmak için: null
+  categories: []         # boş = hepsi; örn. [tiyatro, opera-bale, konser]
+
+watch:                   # yeni çıkan ve bunlara uyan etkinlikler anında bildirilir
+  keywords: []           # başlık veya mekânda geçen kelimeler, örn. [carmen, cem adrian, congresium]
+  categories: []         # bu kategorideki her yeni etkinlik, örn. [opera-bale]
