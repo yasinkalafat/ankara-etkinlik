@@ -1,0 +1,62 @@
+name: Scrape and publish
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"   # every 6 hours (UTC), off the top of the hour
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      TZ: Europe/Istanbul   # "today"/"weekend" and the update time follow Turkish time
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      # Exit 1 = some sources failed (publish anyway, with a warning).
+      # Exit 2 = no events at all (fail, keep the last published page).
+      - name: Scrape
+        run: |
+          set +e
+          python run.py
+          code=$?
+          if [ $code -eq 1 ]; then echo "::warning::Some sources failed; publishing the rest."; exit 0; fi
+          exit $code
+
+      - name: Prepare site
+        run: |
+          mkdir -p _site
+          cp web/index.html _site/index.html
+          touch _site/.nojekyll
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

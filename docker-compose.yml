@@ -1,0 +1,15 @@
+services:
+  ankara-etkinlik:
+    build: .
+    image: ankara-etkinlik:latest
+    container_name: ankara-etkinlik
+    ports:
+      - "${HOST_PORT:-8080}:8000"
+    environment:
+      REFRESH_HOURS: "6"
+    volumes:
+      - etkinlik-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  etkinlik-data:

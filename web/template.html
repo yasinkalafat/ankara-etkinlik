@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ankara Etkinlikleri</title>
+<style>
+  :root {
+    --bg: #f6f5f2; --card: #fff; --ink: #1d1d1f; --muted: #6b6b70; --line: #e4e2dc;
+    --accent: #b3261e;
+    --c-tiyatro: #7b3fa0; --c-konser: #1f6fb2; --c-opera-bale: #b3261e; --c-sinema: #2e7d4f; --c-diger: #8a6d1f;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #151517; --card: #1f1f22; --ink: #ececee; --muted: #9a9aa0; --line: #2e2e33; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); }
+  header { position: sticky; top: 0; z-index: 2; background: var(--bg); border-bottom: 1px solid var(--line); padding: 14px 20px 10px; }
+  .wrap { max-width: 980px; margin: 0 auto; }
+  h1 { font-size: 20px; margin: 0 0 2px; letter-spacing: -.01em; }
+  .sub { color: var(--muted); font-size: 13px; margin-bottom: 10px; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
+  .chip { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 4px 12px; font-size: 13px; cursor: pointer; }
+  .chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  input[type=search], select { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 8px; padding: 6px 10px; font-size: 14px; }
+  input[type=search] { flex: 1; min-width: 180px; }
+  main { padding: 8px 20px 60px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 22px 0 8px; }
+  .ev { display: grid; grid-template-columns: 56px 1fr auto; gap: 12px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 6px; text-decoration: none; color: inherit; }
+  .ev:hover { border-color: var(--muted); }
+  .time { font-variant-numeric: tabular-nums; font-weight: 600; font-size: 14px; }
+  .title { font-weight: 600; }
+  .meta { color: var(--muted); font-size: 13px; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 4px; color: #fff; margin-right: 6px; vertical-align: 1px; }
+  .price { color: var(--muted); font-size: 13px; white-space: nowrap; }
+  .empty { color: var(--muted); padding: 40px 0; text-align: center; }
+  .count { color: var(--muted); font-size: 13px; margin-left: auto; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Ankara Etkinlikleri</h1>
+    <div class="sub">Son güncelleme: __UPDATED__ · Kaynaklar: Devlet Tiyatroları, Devlet Opera ve Balesi, Biletinial</div>
+    <div class="row" id="cats"></div>
+    <div class="row" id="dates"></div>
+    <div class="row">
+      <input type="search" id="q" placeholder="Etkinlik veya mekân ara…">
+      <select id="venue"><option value="">Tüm mekânlar</option></select>
+      <span class="count" id="count"></span>
+    </div>
+  </div>
+</header>
+<main><div class="wrap" id="list"></div></main>
+
+<script>
+const EVENTS = /*__EVENTS__*/[];
+const CATS = { "": "Tümü", tiyatro: "Tiyatro", konser: "Konser", "opera-bale": "Opera & Bale", sinema: "Sinema", diger: "Diğer" };
+const DATES = { all: "Tüm tarihler", today: "Bugün", weekend: "Bu hafta sonu", week: "7 gün", month: "30 gün" };
+const state = { cat: "", date: "all", q: "", venue: "" };
+
+const iso = d => d.toLocaleDateString("sv-SE");
+const trLower = s => s.replace(/İ/g, "i").replace(/I/g, "ı").toLocaleLowerCase("tr");
+
+function dateRange(key) {
+  const t = new Date(); t.setHours(0, 0, 0, 0);
+  const add = n => { const d = new Date(t); d.setDate(d.getDate() + n); return iso(d); };
+  if (key === "today") return [iso(t), iso(t)];
+  if (key === "week") return [iso(t), add(6)];
+  if (key === "month") return [iso(t), add(29)];
+  if (key === "weekend") {
+    const dow = t.getDay(); // 0 = pazar, 6 = cumartesi
+    if (dow === 0) return [iso(t), iso(t)];      // pazar: yalnız bugün
+    return [add(6 - dow), add(7 - dow)];          // bu cumartesi–pazar (cumartesiyse bugün–yarın)
+  }
+  return null;
+}
+
+function chips(el, map, key) {
+  el.innerHTML = "";
+  for (const [k, label] of Object.entries(map)) {
+    const b = document.createElement("button");
+    b.className = "chip"; b.textContent = label;
+    b.setAttribute("aria-pressed", state[key] === k);
+    b.onclick = () => { state[key] = k; chips(el, map, key); render(); };
+    el.appendChild(b);
+  }
+}
+
+function matches(e) {
+  if (state.cat && e.category !== state.cat) return false;
+  if (state.venue && e.venue !== state.venue) return false;
+  if (state.q) {
+    const q = trLower(state.q);
+    if (!trLower(e.title + " " + e.venue).includes(q)) return false;
+  }
+  const r = dateRange(state.date);
+  if (r) {
+    if (!e.start) return false;
+    const d = e.start.slice(0, 10);
+    if (d < r[0] || d > r[1]) return false;
+  }
+  return true;
+}
+
+function dayLabel(d) {
+  const dt = new Date(d + "T00:00");
+  return dt.toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "long" });
+}
+
+function card(e) {
+  const a = document.createElement("a");
+  a.className = "ev"; a.href = e.url; a.target = "_blank"; a.rel = "noopener";
+  const time = e.start.length > 10 ? e.start.slice(11, 16) : "";
+  const range = e.date_text && e.source === "biletinial" ? ` · ${e.date_text}` : "";
+  a.innerHTML = `
+    <div class="time"></div>
+    <div><div class="title"><span class="tag"></span><span class="t"></span></div>
+      <div class="meta"></div></div>
+    <div class="price"></div>`;
+  a.querySelector(".time").textContent = time;
+  const tag = a.querySelector(".tag");
+  tag.textContent = CATS[e.category]; tag.style.background = `var(--c-${e.category})`;
+  a.querySelector(".t").textContent = e.title;
+  a.querySelector(".meta").textContent = [e.venue, range.slice(3), e.sources.join(", ")].filter(Boolean).join(" · ");
+  a.querySelector(".price").textContent = e.price_text || "";
+  return a;
+}
+
+function render() {
+  const list = document.getElementById("list");
+  list.innerHTML = "";
+  const shown = EVENTS.filter(matches);
+  document.getElementById("count").textContent = `${shown.length} etkinlik`;
+  if (!shown.length) { list.innerHTML = '<div class="empty">Bu filtrelere uyan etkinlik yok.</div>'; return; }
+  let current = null;
+  for (const e of shown) {
+    const day = e.start ? e.start.slice(0, 10) : "";
+    if (day !== current) {
+      current = day;
+      const h = document.createElement("h2");
+      h.textContent = day ? dayLabel(day) : "Vizyonda / tarihi belirsiz";
+      list.appendChild(h);
+    }
+    list.appendChild(card(e));
+  }
+}
+
+const venues = [...new Set(EVENTS.map(e => e.venue).filter(Boolean))].sort((a, b) => a.localeCompare(b, "tr"));
+const vsel = document.getElementById("venue");
+for (const v of venues) vsel.add(new Option(v, v));
+vsel.onchange = () => { state.venue = vsel.value; render(); };
+document.getElementById("q").oninput = e => { state.q = e.target.value.trim(); render(); };
+chips(document.getElementById("cats"), CATS, "cat");
+chips(document.getElementById("dates"), DATES, "date");
+render();
+</script>
+</body>
+</html>

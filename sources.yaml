@@ -1,0 +1,124 @@
+# Ankara etkinlik kaynakları envanteri
+# method: api (JSON uç noktası) | html (sayfa kazıma) | nextdata (__NEXT_DATA__) | blocked
+# status: active (scraper var) | todo (incelendi, scraper yazılmadı) | blocked
+# Son inceleme: 2026-12-16
+
+sources:
+  # --- Resmî kurumlar ---
+  - id: devtiyatro
+    name: Devlet Tiyatroları
+    url: https://devtiyatro.gov.tr/genel-program
+    categories: [tiyatro]
+    method: api
+    endpoint: https://devtiyatro.gov.tr/api/v1/program/schedule
+    notes: Tüm şehirlerin programı tek JSON'da; city == "Ankara" filtrelenir. Aynı seans farklı id ile iki kez gelebiliyor.
+    status: active
+
+  - id: operabale
+    name: Ankara Devlet Opera ve Balesi
+    url: https://www.operabale.gov.tr/program?sehir=ANKARA
+    categories: [opera-bale, konser]
+    method: api
+    endpoint: https://apimain.operabale.gov.tr/v1/web/temsil/program/listele?sehir=ANKARA&page=1&limit=50
+    notes: Sayfalı (sonSayfaNo). Bilet linki biletinial'e gidiyor (seoFullUrl).
+    status: active
+
+  - id: sehirtiyatrolari
+    name: ABB Şehir Tiyatroları
+    url: https://sehirtiyatrolari.ankara.bel.tr/program
+    categories: [tiyatro]
+    method: html
+    notes: Sunucu tarafı HTML. İnceleme anında "Yaklaşan program henüz girilmedi" yazıyordu; program girilince seçiciler yazılacak.
+    status: todo
+
+  - id: cso
+    name: CSO Ada Ankara / Cumhurbaşkanlığı Senfoni Orkestrası
+    url: https://www.cso.gov.tr
+    categories: [konser]
+    method: html
+    notes: cso.gov.tr ktb.gov.tr'ye yönleniyor; güncel program sayfası bulunacak. CSO Ada'daki DT/DOB temsilleri zaten ilgili kaynaklardan geliyor.
+    status: todo
+
+  - id: bso
+    name: Bilkent Senfoni Orkestrası
+    url: https://bso.bilkent.edu.tr/tr/
+    categories: [konser]
+    method: html
+    status: todo
+
+  - id: cankaya
+    name: Çankaya Belediyesi Kültür-Sanat
+    url: https://www.cankaya.bel.tr
+    categories: [tiyatro, konser, diger]
+    method: html
+    status: todo
+
+  - id: cermodern
+    name: CerModern
+    url: https://www.cermodern.org
+    categories: [diger, konser]
+    method: html
+    status: todo
+
+  # --- Bilet platformları ---
+  - id: biletinial
+    name: Biletinial (Ankara)
+    url: https://biletinial.com/tr-tr/tiyatro/ankara
+    categories: [tiyatro, konser, opera-bale, sinema, diger]
+    method: html
+    notes: >
+      /tr-tr/{tiyatro,muzik,opera-bale,sinema,etkinlik}/ankara sayfalarında li.hpv2-event-card kartları
+      (başlık, mekân, tarih metni, başlangıç fiyatı). Sayfa başına en çok 50 kart. Sinema için vizyondaki filmleri verir.
+    status: active
+
+  - id: mobilet
+    name: Mobilet
+    url: https://mobilet.com/tr/search/?city=ankara
+    categories: [konser, tiyatro, diger]
+    method: nextdata
+    notes: Next.js + RTK Query; etkinlik listesi istemci tarafında API'den geliyor, uç nokta tarayıcıda yakalanacak.
+    status: todo
+
+  - id: passo
+    name: Passo
+    url: https://www.passo.com.tr
+    categories: [konser, tiyatro]
+    method: html
+    status: todo
+
+  - id: biletix
+    name: Biletix
+    url: https://www.biletix.com
+    categories: [konser, tiyatro, diger]
+    method: api
+    notes: Ana sayfa boş SPA kabuğu; veri JS ile API'den geliyor.
+    status: todo
+
+  - id: bubilet
+    name: Bubilet
+    url: https://www.bubilet.com.tr
+    categories: [konser, diger]
+    method: blocked
+    notes: Cloudflare bot koruması (403). Atlanıyor.
+    status: blocked
+
+  # --- Sinema ---
+  - id: paribucineverse
+    name: Paribu Cineverse (eski Cinemaximum)
+    url: https://www.paribucineverse.com
+    categories: [sinema]
+    method: html
+    notes: cinemaximum.com.tr artık çözülmüyor. Seans düzeyi detay gerekirse eklenecek; şimdilik biletinial/sinema yeterli.
+    status: todo
+
+  - id: sinemalar
+    name: Sinemalar.com / Beyazperde
+    url: https://www.sinemalar.com
+    categories: [sinema]
+    method: html
+    notes: Tüm salonların seansları; ileride seans detayı için.
+    status: todo
+
+  # --- Mekânlar (çoğu bilet platformlarında zaten var) ---
+  # Jolly Joker Ankara, IF Performance Hall, Congresium, MEB Şura Salonu, 6:45 KK,
+  # Ankara Film Festivali, Uluslararası Ankara Müzik Festivali
